@@ -9,9 +9,17 @@ const localStore=useLocalStore()
 </script>
 
 <template>
-  <Drawer v-model:visible="dashStore.Drawer"    :position="localStore.isRtl ? 'right' : 'left'" style="width: 280px; max-width: 100%">
-    <dash-side-content2 />
-  </Drawer>
+  <USlideover
+      v-model:open="dashStore.Drawer"
+      :side="localStore.isRtl ? 'right' : 'left'"
+      :ui="{ content: 'w-[280px] max-w-full' }"
+  >
+    <template #content>
+      <div class="h-full w-full max-w-full overflow-y-auto">
+        <dash-side-content2 />
+      </div>
+    </template>
+  </USlideover>
 <div v-if="dashStore.toggleSideBar || true" :class="(dashStore.toggleSideBar ? '' : 'dashSideBarW0') +' dashBox dashSideBar'" style="" >
   <dash-side-content2 />
 </div>

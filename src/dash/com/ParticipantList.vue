@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import {ref, onMounted, watch} from 'vue';
+import {ref, onMounted, computed} from 'vue';
 //import { ProductService } from '@/service/ProductService';
 import { useRouter } from 'vue-router';
 import { useDashUserStore} from "src/dash/stores/dashUser.ts";
 import { api } from 'src/boot/axios';
-import appData from 'src/plugins/appData';
 import { useLocalStore } from 'src/stores/localStore';
 import type {  ParticipantListRequest, ParticipantListResponse } from 'src/model/aqiModel_pb.ts';
 import appTimer from 'src/components/appTimer/appTimer.ts';
 import {useBasicToast} from "src/ui/myToast/basicToastStore.ts";
+import DashDataTable from "src/dash/com/dashDataTable.vue";
+import {createPagination, type DashColumn} from "src/dash/dashTable.ts";
+import {piIcon} from "src/ui/icons";
 
 const props = defineProps({
   Status: String,
@@ -23,23 +25,33 @@ const userStore = useDashUserStore();
 const t=local.get;
 const loading = ref(false);
 const rows = ref([]);
-const pagination = ref({
-  sortBy: 'InsertDate',
-  sortDir: -1,// 'ASC',
-  page: 0,
-  rowsPerPage: 10,
-  rowsNumber: 1,
-});
+const pagination = ref(createPagination('InsertDate'));
+
+const linkIcon = piIcon('link');
+const copyIcon = piIcon('copy');
+
+const cols = computed<DashColumn[]>(() => [
+  { id: 'joinLink', header: t('joinLink'), cellClass: 'w-24 p-0 text-center', headerClass: 'w-24 text-center' },
+  { field: 'ID', header: 'ID', sortable: true },
+  { field: 'PID', header: t('privateID'), sortable: true },
+  { field: 'UserName', header: t('name'), sortable: true },
+  { field: 'MeetTitle', header: t('meet_title'), sortable: true },
+  { field: 'MeetInfoID', header: t('meet_id'), sortable: true },
+  { field: 'InsertDate', header: t('InsertDate'), sortable: true },
+  { field: 'JoinRole', header: t('role'), sortable: true },
+]);
+
 onMounted(() => {
 
   fetch()
 
 });
-const PaginatorRef=ref();
+
 const list = ref();
 const totalRecords=ref(200)
 function fetch( ) {
   rows.value=[];
+  loading.value = true;
   let reqData = {
     Page: pagination.value.page+1,
     Size: pagination.value.rowsPerPage,
@@ -81,9 +93,6 @@ function fetch( ) {
         pagination.value.rowsNumber = res.Count;
         // @ts-ignore
         rows.value = data;
-        setTimeout(()=>{
-
-        },1500)
         totalRecords.value = res.Count;
 
         // ...and turn of loading indicator
@@ -95,30 +104,7 @@ function fetch( ) {
       });
 }
 
-function sort(data: any) {
-  console.log(data);
-  PaginatorRef.value.d_first=0;
-  //pagination.value.first = 0;
-  pagination.value.page = 0;
-  pagination.value.sortBy = data.sortField;
-  pagination.value.sortDir =data.sortOrder // "ASC";
-  //if(data.sortOrder < 0) pagination.value.sortDir = "DESC";
-
-  fetch()
-  //fetch(1, pagination.value.rowsPerPage ,data.sortField,data.sortOrder)
-}
-// watch(PaginatorRef, (newValue, oldValue) => {
-//   console.error(newValue);
-//   console.log(newValue);
-//   console.log(oldValue);
-// });
-function pageClick(data: any) {
-  console.log(data);
-  pagination.value.page = data.page;
-  pagination.value.rowsPerPage = data.rows;
-  fetch()
-}
-function copyJoinUrl(obj) {
+function copyJoinUrl(obj: any) {
   console.log(obj)
   let url =window.location.origin + '/room/' + obj.MeetInfoID + '/' + obj.PID
   navigator.clipboard.writeText(url);
@@ -128,55 +114,38 @@ function copyJoinUrl(obj) {
   }, 2000)
   return;
 }
-const dt = ref();
-const exportCSV = () => {
-  dt.value.exportCSV();
-};
 </script>
 
 <template>
+  <dash-data-table
+      :rows="rows"
+      :cols="cols"
+      :loading="loading"
+      :pagination="pagination"
+      :title="t(props.title?.trim())"
+      export-file-name="participantList"
+      @fetch="fetch"
+  >
+    <template #joinLink-cell="{ row }">
+      <UButton
+          v-if="row.original.Predefined"
+          size="sm"
+          :color="row.original.copy==='ok' ? 'success' : 'neutral'"
+          variant="subtle"
+          :icon="row.original.copy==='ok' ? copyIcon : linkIcon"
+          class="m-0 rounded-full"
+          @click="copyJoinUrl(row.original)"
+      />
+    </template>
 
-  <div style="padding: 10px">
-    <DataTable  ref="dt"  :value="rows" @sort="sort" :sortField="pagination.sortBy" :sortOrder="pagination.sortDir"
-                resizableColumns    tableStyle="min-width: 50rem" >
-      <template #header>
-        <div class="tablePageHeder pb-4">
-          <div class="p-4 font-light  text-lg">{{ t(props.title?.trim()) }} </div>
-          <Button size="small" icon="pi pi-external-link" label="Export" @click="exportCSV($event)" />
-        </div>
-      </template>
-      <Column :header="t('joinLink')" class="w-24 p-0 !text-center">
-        <template #body="{ data }">
-          <Button v-if="data.Predefined" size="small" :icon="data.copy==='ok' ? 'pi pi-copy' : 'pi pi-link'"
-                  @click="copyJoinUrl(data)" :severity="data.copy==='ok' ? 'Success' : 'secondary'" rounded class="m-0"></Button>
-        </template>
-      </Column>
+    <template #InsertDate-cell="{ row }">
+      <span>{{ appTimer.convertLocalTime(row.original.InsertDate, local.current.name) }}</span>
+    </template>
 
-      <Column field="ID" header="ID" sortable="true" >
-      </Column>
-      <Column field="PID" :header="t('privateID')"   sortable="true" ></Column>
-      <Column field="UserName" :header="t('name')"  sortable="true" ></Column>
-      <Column field="MeetTitle" :header="t('meet_title')"  sortable="true" ></Column>
-      <Column field="MeetInfoID" :header="t('meet_id')"  sortable="true" ></Column>
-
-      <Column field="InsertDate" :header="t('InsertDate')" sortable="true"  >
-        <template #body="{ data }">
-          <span>{{appTimer.convertLocalTime(data.InsertDate , local.current.name )}}</span>
-        </template>
-      </Column>
-
-      <Column field="JoinRole" :header="t('role')" sortable="true"  >
-        <template #body="{ data }">
-          <span>{{ data.JoinRole==1 ? t('admin') : t('participant') }}</span>
-        </template>
-      </Column>
-
-    </DataTable>
-    <div class="card">
-      <Paginator ref="PaginatorRef" @page="pageClick" :rows="pagination.rowsPerPage" :totalRecords=pagination.rowsNumber
-                 :rowsPerPageOptions="[3, 7, 10, 15, 20, 30]"></Paginator>
-    </div>
-  </div>
+    <template #JoinRole-cell="{ row }">
+      <span>{{ row.original.JoinRole == 1 ? t('admin') : t('participant') }}</span>
+    </template>
+  </dash-data-table>
 </template>
 
 <style scoped>

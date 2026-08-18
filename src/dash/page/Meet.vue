@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import {ref, onMounted, watch} from 'vue';
+import {ref, computed, onMounted, watch} from 'vue';
+import type { TabsItem } from '@nuxt/ui';
 //import { ProductService } from '@/service/ProductService';
 import { useDashUserStore} from "src/dash/stores/dashUser.ts";
 import { api } from 'src/boot/axios';
@@ -35,6 +36,21 @@ let meetId = ref(  0)
 const tabItem = ref('info');
 const t= useLocalStore().get;
 const userStore=useDashUserStore();
+
+const tabs = computed<TabsItem[]>(() => [
+  { value: 'info', label: t('info'), slot: 'info' },
+  { value: 'edit', label: t('edit'), slot: 'edit' },
+
+  { value: 'NewParticipant', label: t('NewParticipant'), slot: 'NewParticipant' },
+  { value: 'AllParticipants', label: t('AllParticipants'), slot: 'AllParticipants' },
+
+  { value: 'connectionsOnline', label: t('connectionsOnline'), slot: 'connectionsOnline' },
+  { value: 'connections', label: t('connections'), slot: 'connections' },
+
+  { value: 'chat', label: t('chat'), slot: 'chat' },
+  { value: 'recordedFiles', label: t('recordedFiles'), slot: 'recordedFiles' },
+]);
+
 function getMeetInfo(id: number) {
   const body = {
     Secret: userStore.user.GUID,
@@ -92,54 +108,36 @@ onMounted(() => {
 <template>
   <div class="meetPage">
     <div class="m-8">{{meetStore.current.Title}}</div>
-    <Tabs v-model:value="tabItem">
+    <UTabs v-model="tabItem" :items="tabs" color="neutral" variant="link" class="w-full">
+      <template #info>
+        <meet-info-vue v-if="tabItem=='info' " />
+      </template>
+      <template #edit>
+        <edit-meet v-if="tabItem=='edit' " />
+      </template>
 
-      <TabList>
-        <Tab value="info">{{ t('info') }}</Tab>
-        <Tab value="edit">{{ t('edit') }}</Tab>
+      <template #NewParticipant>
+        <new-participant v-if="tabItem=='NewParticipant' " />
+      </template>
+      <template #AllParticipants>
+        AllParticipants
+        <ParticipantList v-if="tabItem=='AllParticipants' " Status="all" :MeetID="meetId" PanelUserID="all" />
+      </template>
 
-        <Tab value="NewParticipant">{{ t('NewParticipant') }}</Tab>
-        <Tab value="AllParticipants">{{ t('AllParticipants') }}</Tab>
+      <template #connectionsOnline>
+        <connection-list v-if="tabItem=='connectionsOnline' " Status="join" :MeetID="meetId" PanelUserID="all" />
+      </template>
+      <template #connections>
+        <connection-list v-if="tabItem=='connections' " Status="all" :MeetID="meetId" PanelUserID="all" />
+      </template>
 
-        <Tab value="connectionsOnline">{{ t('connectionsOnline') }}</Tab>
-        <Tab value="connections">{{ t('connections') }}</Tab>
-
-        <Tab value="chat">{{ t('chat') }}</Tab>
-        <Tab value="recordedFiles">{{ t('recordedFiles') }}</Tab>
-      </TabList>
-
-      <TabPanels>
-        <TabPanel value="info">
-          <meet-info-vue v-if="tabItem=='info' " />
-        </TabPanel>
-        <TabPanel value="edit">
-          <edit-meet v-if="tabItem=='edit' " />
-        </TabPanel>
-
-        <TabPanel value="NewParticipant">
-          <new-participant v-if="tabItem=='NewParticipant' " />
-        </TabPanel>
-        <TabPanel value="AllParticipants">
-          AllParticipants
-          <ParticipantList v-if="tabItem=='AllParticipants' " Status="all" :MeetID="meetId" PanelUserID="all" />
-        </TabPanel>
-
-        <TabPanel value="connectionsOnline">
-          <connection-list v-if="tabItem=='connectionsOnline' " Status="join" :MeetID="meetId" PanelUserID="all" />
-        </TabPanel>
-        <TabPanel value="connections">
-          <connection-list v-if="tabItem=='connections' " Status="all" :MeetID="meetId" PanelUserID="all" />
-        </TabPanel>
-
-        <TabPanel value="chat">
-          <ChatList v-if="tabItem=='chat' " :MeetID="meetId" />
-        </TabPanel>
-        <TabPanel value="recordedFiles">
-          <record-file-list v-if="tabItem=='recordedFiles' " :MeetID="meetId" PanelUserID="all" />
-        </TabPanel>
-
-      </TabPanels>
-    </Tabs>
+      <template #chat>
+        <ChatList v-if="tabItem=='chat' " :MeetID="meetId" />
+      </template>
+      <template #recordedFiles>
+        <record-file-list v-if="tabItem=='recordedFiles' " :MeetID="meetId" PanelUserID="all" />
+      </template>
+    </UTabs>
   </div>
 
 </template>

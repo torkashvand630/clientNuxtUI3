@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import {ref, onMounted, watch} from 'vue';
+import {ref, onMounted, computed} from 'vue';
 //import { ProductService } from '@/service/ProductService';
 import { useRouter } from 'vue-router';
 import { useDashUserStore} from "src/dash/stores/dashUser.ts";
 import { api } from 'src/boot/axios';
-import appData from 'src/plugins/appData';
 import { useLocalStore } from 'src/stores/localStore';
 import type { ConnectionListRequest, ConnectionListResponse } from 'src/model/aqiModel_pb';
 import appTimer from 'src/components/appTimer/appTimer.ts';
 import {useBasicToast} from "src/ui/myToast/basicToastStore.ts";
+import DashDataTable from "src/dash/com/dashDataTable.vue";
+import {createPagination, type DashColumn} from "src/dash/dashTable.ts";
 
 const props = defineProps({
   Status: String,
@@ -23,23 +24,28 @@ const userStore = useDashUserStore();
 const t=local.get;
 const loading = ref(false);
 const rows = ref([]);
-const pagination = ref({
-  sortBy: 'JoinDate',
-  sortDir: -1,// 'ASC',
-  page: 0,
-  rowsPerPage: 10,
-  rowsNumber: 1,
-});
+const pagination = ref(createPagination('JoinDate'));
+
+const cols = computed<DashColumn[]>(() => [
+  { field: 'ID', header: 'ID', sortable: true },
+  { field: 'Name', header: t('name'), sortable: true },
+  { field: 'Status', header: t('Status'), sortable: true },
+  { field: 'MeetInfoID', header: t('meet_id'), sortable: true },
+  { field: 'JoinDate', header: t('JoinDate'), sortable: true },
+  { field: 'ExitDate', header: t('ExitDate'), sortable: true },
+]);
+
 onMounted(() => {
 
   fetch()
 
 });
-const PaginatorRef=ref();
+
 const list = ref();
 const totalRecords=ref(200)
 function fetch( ) {
   rows.value=[];
+  loading.value = true;
   let reqData = {
     Page: pagination.value.page+1,
     Size: pagination.value.rowsPerPage,
@@ -68,10 +74,6 @@ function fetch( ) {
         if (res.Status != 'ok') {
           useBasicToast().message.type='warn';
           useBasicToast().message.value=res.Status
-          // Notify.create({
-          //   type: 'negative',
-          //   message: res.Status,
-          // });
           return;
         }
 
@@ -83,14 +85,8 @@ function fetch( ) {
           return;
         }
         pagination.value.rowsNumber = res.Count;
-        // pagination.value.page = page;
-        //pagination.value.rowsPerPage = rowsPerPage;
-        //pagination.value.sortBy = sortBy;
-        //pagination.value.descending = descending;
+        // @ts-ignore
         rows.value = data;
-        setTimeout(()=>{
-
-        },1500)
         totalRecords.value = res.Count;
 
         // ...and turn of loading indicator
@@ -102,30 +98,7 @@ function fetch( ) {
       });
 }
 
-function sort(data: any) {
-  console.log(data);
-  PaginatorRef.value.d_first=0;
-  //pagination.value.first = 0;
-  pagination.value.page = 0;
-  pagination.value.sortBy = data.sortField;
-  pagination.value.sortDir =data.sortOrder // "ASC";
-  //if(data.sortOrder < 0) pagination.value.sortDir = "DESC";
-
-  fetch()
-  //fetch(1, pagination.value.rowsPerPage ,data.sortField,data.sortOrder)
-}
-// watch(PaginatorRef, (newValue, oldValue) => {
-//   console.error(newValue);
-//   console.log(newValue);
-//   console.log(oldValue);
-// });
-function pageClick(data: any) {
-  console.log(data);
-  pagination.value.page = data.page;
-  pagination.value.rowsPerPage = data.rows;
-  fetch()
-}
-function copyJoinUrl(obj) {
+function copyJoinUrl(obj: any) {
   console.log(obj)
   let url =window.location.origin + '/room/' + obj.MeetInfoID + '/' + obj.PID
   navigator.clipboard.writeText(url);
@@ -135,53 +108,30 @@ function copyJoinUrl(obj) {
   }, 2000)
   return;
 }
-const dt = ref();
-const exportCSV = () => {
-  dt.value.exportCSV();
-};
 </script>
 
 <template>
+  <dash-data-table
+      :rows="rows"
+      :cols="cols"
+      :loading="loading"
+      :pagination="pagination"
+      :title="t(props.title?.trim())"
+      export-file-name="connectionList"
+      @fetch="fetch"
+  >
+    <template #Status-cell="{ row }">
+      <span>{{ t(row.original.Status) }}</span>
+    </template>
 
-  <div style="padding: 10px">
-    <DataTable  ref="dt"  :value="rows" @sort="sort" :sortField="pagination.sortBy" :sortOrder="pagination.sortDir"  resizableColumns    tableStyle="min-width: 50rem" >
-      <template #header>
-        <div class="tablePageHeder pb-4">
-          <div class="p-4 font-light  text-lg">{{ t(props.title?.trim()) }} </div>
-          <Button size="small" icon="pi pi-external-link" label="Export" @click="exportCSV($event)" />
-        </div>
-      </template>
+    <template #JoinDate-cell="{ row }">
+      <span>{{ appTimer.convertLocalTime(row.original.JoinDate, local.current.name) }}</span>
+    </template>
 
-
-      <Column field="ID" header="ID" sortable="true"/>
-
-      <Column field="Name" :header="t('name')"  sortable="true" ></Column>
-      <Column field="Status" :header="t('Status')"  sortable="true" >
-        <template #body="{ data }">
-          <span>{{ t(data.Status) }}</span>
-        </template>
-      </Column>
-      <Column field="MeetInfoID" :header="t('meet_id')"  sortable="true" ></Column>
-
-      <Column field="JoinDate" :header="t('JoinDate')" sortable="true"  >
-        <template #body="{ data }">
-          <span>{{appTimer.convertLocalTime(data.JoinDate , local.current.name )}}</span>
-        </template>
-      </Column>
-
-      <Column field="ExitDate" :header="t('ExitDate')" sortable="true"  >
-        <template #body="{ data }">
-          <span>{{appTimer.convertLocalTime(data.ExitDate , local.current.name )}}</span>
-        </template>
-      </Column>
-
-
-
-    </DataTable>
-    <div class="card">
-      <Paginator ref="PaginatorRef" @page="pageClick" :rows="pagination.rowsPerPage" :totalRecords=pagination.rowsNumber :rowsPerPageOptions="[3, 7, 10, 15, 20, 30]"></Paginator>
-    </div>
-  </div>
+    <template #ExitDate-cell="{ row }">
+      <span>{{ appTimer.convertLocalTime(row.original.ExitDate, local.current.name) }}</span>
+    </template>
+  </dash-data-table>
 </template>
 
 <style scoped>

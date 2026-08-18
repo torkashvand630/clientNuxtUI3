@@ -9,6 +9,11 @@ import { UserInfo } from 'src/dash/UserInfo';
 import {useDashUserStore} from "src/dash/stores/dashUser.ts";
 import { api, setApi } from 'src/boot/axios';
 import {useBasicToast} from "src/ui/myToast/basicToastStore.ts";
+import DashPasswordInput from "src/dash/com/dashPasswordInput.vue";
+import {piIcon} from "src/ui/icons";
+
+const userIcon = piIcon('user');
+const phoneIcon = piIcon('phone');
 const router = useRouter();
 const userStore = useDashUserStore();
 const local = useLocalStore();
@@ -119,23 +124,14 @@ const submit = async () => {
           <form @submit.prevent="login"  >
             <div>
               <label for="userName2" class="block text-surface-700 dark:text-surface-300 text-xs font-medium mb-1">{{ t('user_name') }}</label>
-              <IconField class="mb-6">
-                <InputIcon class="pi pi-user" />
-                <InputText size="small" id="userName2" type="text"   class="w-full md:w-[30rem] " v-model="user.UserName" />
-              </IconField>
+              <UInput size="sm" id="userName2" type="text" class="w-full md:w-[30rem] mb-6" :icon="userIcon" v-model="user.UserName" />
 
               <label for="Mobile" class="block text-surface-700 dark:text-surface-300 text-xs font-medium mb-1">{{ t('mobile') }}</label>
-              <IconField class="mb-6">
-                <InputIcon class="pi pi-phone" />
-                <InputText size="small" id="Mobile" type="text"   class="w-full md:w-[30rem] " v-model="user.Mobile" />
-              </IconField>
+              <UInput size="sm" id="Mobile" type="text" class="w-full md:w-[30rem] mb-6" :icon="phoneIcon" v-model="user.Mobile" />
 
 
               <label for="password1" class="block text-surface-700 dark:text-surface-300 font-medium text-xs mb-1">{{ t('password') }}</label>
-              <IconField class="mb-1">
-                <InputIcon class="pi pi-unlock" />
-                <Password size="small" id="password1" v-model="user.password"   :toggleMask="true" class="mb-4" fluid :feedback="false"></Password>
-              </IconField>
+              <dash-password-input id="password1" v-model="user.password" />
 
 
               <div class="flex items-center justify-between mt-2 mb-8 gap-8">
@@ -146,8 +142,7 @@ const submit = async () => {
                   </div>
                 </div>
               </div>
-              <Button type="submit" size="small"   :label="t('register')" class="w-full" :loading="submitting"  ></Button>
-              <!--            <Button label="Sign In" class="w-full" as="router-link" to="/"></Button>-->
+              <UButton type="submit" size="sm" :label="t('register')" block :loading="submitting" />
             </div>
           </form>
 
@@ -160,16 +155,4 @@ const submit = async () => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.pi-eye {
-  transform: scale(1.6);
-  margin-right: 1rem;
-}
-
-.pi-eye-slash {
-  transform: scale(1.6);
-  margin-right: 1rem;
-}
-</style>
 

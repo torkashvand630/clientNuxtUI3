@@ -14,8 +14,6 @@ import {registerCustomSW} from "src/plugins/registerCustomSW.ts";
 import Toast, {type PluginOptions } from "vue-toastification";
 import ui from '@nuxt/ui/vue-plugin';
 import { registerHugeIcons } from "src/ui/registerIcons";
-import ToastService from 'primevue/toastservice';
-import ConfirmationService from 'primevue/confirmationservice';
 console.log('start22')
 
 // Make the legacy `i-lucide-*` icon names in this app resolve to HugeIcons.
@@ -37,7 +35,5 @@ const pinia = createPinia()
 const app = createApp(App).use(router);
 app.use(Toast, options);
 app.use(ui)
-app.use(ToastService);
-app.use(ConfirmationService);
 app.use(pinia)
 app.mount("#app");

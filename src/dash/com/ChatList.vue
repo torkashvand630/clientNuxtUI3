@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import {ref, onMounted, watch} from 'vue';
+import {ref, onMounted, computed} from 'vue';
 //import { ProductService } from '@/service/ProductService';
 import { useRouter } from 'vue-router';
 import { useDashUserStore} from "src/dash/stores/dashUser.ts";
 import { api } from 'src/boot/axios';
-import appData from 'src/plugins/appData';
 import { useLocalStore } from 'src/stores/localStore';
 import type { ChatListRequest, ChatListResponse } from 'src/model/aqiModel_pb.ts';
 import appTimer from 'src/components/appTimer/appTimer.ts';
 import {useBasicToast} from "src/ui/myToast/basicToastStore.ts";
+import DashDataTable from "src/dash/com/dashDataTable.vue";
+import {createPagination, type DashColumn} from "src/dash/dashTable.ts";
 
 const props = defineProps({
   Status: String,
@@ -22,47 +23,29 @@ const userStore = useDashUserStore();
 const t=local.get;
 const loading = ref(false);
 const rows = ref([]);
-const pagination = ref({
-  sortBy: 'InsertTime',
-  sortDir: -1,// 'ASC',
-  page: 0,
-  rowsPerPage: 10,
-  rowsNumber: 1,
-});
+const pagination = ref(createPagination('InsertTime'));
+
+const cols = computed<DashColumn[]>(() => [
+  { field: 'ID', header: 'ID', sortable: true },
+  { field: 'Text', header: t('text'), sortable: true, cellClass: 'max-w-[200px]' },
+  { field: 'UserName', header: t('name'), sortable: true },
+  { field: 'MeetId', header: t('meet_id'), sortable: true },
+  { field: 'InsertTime', header: t('InsertDate'), sortable: true },
+  { field: 'IsDelete', header: t('delete'), sortable: true },
+]);
+
 onMounted(() => {
 
   fetch()
 
 });
-const PaginatorRef=ref();
+
 const list = ref();
 const totalRecords=ref(200)
 function fetch( ) {
   rows.value=[];
+  loading.value = true;
   var s=pagination.value.sortBy
-  // switch(pagination.value.sortBy){
-  //   case 'insert_time':
-  //     s='InsertTime'
-  //         break;
-  //   case 'meet_id':
-  //     s='MeetId'
-  //     break;
-  //   case 'user_name':
-  //     s='UserName'
-  //     break;
-  //   case 'user_id':
-  //     s='UserId'
-  //     break;
-  //   case 'isDelete':
-  //     s='IsDelete'
-  //     break;
-  //   case 'text':
-  //     s='Text'
-  //     break;
-  //   default:
-  //       break;
-  //
-  // }
   let reqData = {
     Page: pagination.value.page+1,
     Size: pagination.value.rowsPerPage,
@@ -102,9 +85,6 @@ function fetch( ) {
         pagination.value.rowsNumber = res.Count;
         // @ts-ignore
         rows.value = data;
-        setTimeout(()=>{
-
-        },1500)
         totalRecords.value = res.Count;
 
         // ...and turn of loading indicator
@@ -116,30 +96,7 @@ function fetch( ) {
       });
 }
 
-function sort(data: any) {
-  console.log(data);
-  PaginatorRef.value.d_first=0;
-  //pagination.value.first = 0;
-  pagination.value.page = 0;
-  pagination.value.sortBy = data.sortField;
-  pagination.value.sortDir =data.sortOrder // "ASC";
-  //if(data.sortOrder < 0) pagination.value.sortDir = "DESC";
-
-  fetch()
-  //fetch(1, pagination.value.rowsPerPage ,data.sortField,data.sortOrder)
-}
-// watch(PaginatorRef, (newValue, oldValue) => {
-//   console.error(newValue);
-//   console.log(newValue);
-//   console.log(oldValue);
-// });
-function pageClick(data: any) {
-  console.log(data);
-  pagination.value.page = data.page;
-  pagination.value.rowsPerPage = data.rows;
-  fetch()
-}
-function copyJoinUrl(obj) {
+function copyJoinUrl(obj: any) {
   console.log(obj)
   let url =window.location.origin + '/room/' + obj.MeetInfoID + '/' + obj.PID
   navigator.clipboard.writeText(url);
@@ -149,48 +106,24 @@ function copyJoinUrl(obj) {
   }, 2000)
   return;
 }
-const dt = ref();
-const exportCSV = () => {
-  dt.value.exportCSV();
-};
 </script>
 
 <template>
-
-  <div style="padding: 10px">
-    <DataTable  ref="dt"  :value="rows" @sort="sort" :sortField="pagination.sortBy" :sortOrder="pagination.sortDir"  resizableColumns    tableStyle="min-width: 50rem" >
-      <template #header>
-        <div class="tablePageHeder pb-4">
-          <div class="p-4 font-light  text-lg">{{ t(props.title?.trim()) }} </div>
-          <Button size="small" icon="pi pi-external-link" label="Export" @click="exportCSV($event)" />
-        </div>
-      </template>
-
-
-      <Column field="ID" header="ID" sortable="true"/>
-      <Column field="Text" :header="t('text')" sortable="true" style="max-width: 200px"/>
-      <Column field="UserName" :header="t('name')"  sortable="true" ></Column>
-
-      <Column field="MeetId" :header="t('meet_id')"  sortable="true" ></Column>
-
-      <Column field="InsertTime" :header="t('InsertDate')" sortable="true"  >
-        <template #body="{ data }">
-          <span>{{appTimer.convertLocalTime(data.InsertTime , local.current.name )}}</span>
-        </template>
-      </Column>
-
-
-      <Column field="IsDelete" :header="t('delete')"  sortable="true" ></Column>
-
-
-    </DataTable>
-    <div class="card">
-      <Paginator ref="PaginatorRef" @page="pageClick" :rows="pagination.rowsPerPage" :totalRecords=pagination.rowsNumber :rowsPerPageOptions="[3, 7, 10, 15, 20, 30]"></Paginator>
-    </div>
-  </div>
+  <dash-data-table
+      :rows="rows"
+      :cols="cols"
+      :loading="loading"
+      :pagination="pagination"
+      :title="t(props.title?.trim())"
+      export-file-name="chatList"
+      @fetch="fetch"
+  >
+    <template #InsertTime-cell="{ row }">
+      <span>{{ appTimer.convertLocalTime(row.original.InsertTime, local.current.name) }}</span>
+    </template>
+  </dash-data-table>
 </template>
 
 <style scoped>
 
 </style>
-

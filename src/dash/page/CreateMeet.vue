@@ -9,53 +9,66 @@
         <div class="createMeetForm">
 
           <label for="Title1" class="block text-surface-700 dark:text-surface-300 text-xs font-medium mb-1">{{ t('meetName') }}</label>
-          <InputText size="small" id="Title1" type="text"   class="w-full mb-5 " v-model="model.Title" />
+          <UInput size="sm" id="Title1" type="text" class="w-full mb-5" v-model="model.Title" />
 
           <label for="UserCount1" class="block text-surface-700 dark:text-surface-300 text-xs font-medium mb-1">{{ t('userCount') }}</label>
-          <InputNumber size="small" v-model="model.UserCount" inputId="UserCount1" showButtons buttonLayout="horizontal"   mode="decimal"   :min="2" :max="appData.config.maxUserCountInRoom"  fluid>
-            <template #incrementbuttonicon>
-              <span class="pi pi-plus" />
-            </template>
-            <template #decrementbuttonicon>
-              <span class="pi pi-minus" />
-            </template>
-          </InputNumber>
+          <UInputNumber
+              size="sm"
+              id="UserCount1"
+              v-model="model.UserCount"
+              orientation="horizontal"
+              :min="2"
+              :max="appData.config.maxUserCountInRoom"
+              :increment-icon="plusIcon"
+              :decrement-icon="minusIcon"
+              class="w-full"
+          />
 
           <div>
-            <ToggleButton  v-model="model.UserNeedPass" :onLabel="t('userPassNeed')" :offLabel="t('userPassNeed')" onIcon="pi pi-lock"
-                           offIcon="pi pi-lock-open" class="mt-7" aria-label="Do you confirm" />
+            <USwitch
+                v-model="model.UserNeedPass"
+                :label="t('userPassNeed')"
+                :checked-icon="lockIcon"
+                :unchecked-icon="lockOpenIcon"
+                class="mt-7"
+                :aria-label="t('userPassNeed')"
+            />
 
             <div v-if="model.UserNeedPass">
               <label for="password1" class="block text-surface-700 dark:text-surface-300 font-medium text-xs mt-4 mb-1">{{ t('userPass') }}</label>
-              <IconField class="mb-1">
-                <InputIcon class="pi pi-unlock"/>
-                <Password size="small" id="password1" v-model="model.UserPass" :toggleMask="true" class="mb-4" fluid
-                          :feedback="false"></Password>
-              </IconField>
+              <dash-password-input id="password1" v-model="model.UserPass" />
             </div>
           </div>
 
-          <ToggleButton   v-model="model.AdminNeedPass" :onLabel="t('adminPassNeed')" :offLabel="t('adminPassNeed')" onIcon="pi pi-lock"
-                         offIcon="pi pi-lock-open" class="flex mt-7" aria-label="Do you confirm" />
+          <USwitch
+              v-model="model.AdminNeedPass"
+              :label="t('adminPassNeed')"
+              :checked-icon="lockIcon"
+              :unchecked-icon="lockOpenIcon"
+              class="flex mt-7"
+              :aria-label="t('adminPassNeed')"
+          />
 
           <div v-if="model.AdminNeedPass">
             <label for="password2" class="block text-surface-700 dark:text-surface-300 font-medium text-xs mt-4 mb-1">{{ t('adminPass') }}</label>
-            <IconField class="mb-1">
-              <InputIcon class="pi pi-unlock"/>
-              <Password size="small" id="password2" v-model="model.AdminPass" :toggleMask="true" class="mb-4" fluid
-                        :feedback="false"></Password>
-            </IconField>
+            <dash-password-input id="password2" v-model="model.AdminPass" />
           </div>
 
           <div class="mt-10">
-            <Button type="submit" size="small"   :label="t('submit')" class="w-full" raised
-                    :loading="submitting"></Button>
+            <UButton type="submit" size="sm" :label="t('submit')" block :loading="submitting" />
           </div>
           <div v-if="joinUrl != ''" class="mt-8">
             <p class="mb-2">{{t('copy_participent_join_link')}}</p>
-            <InputText size="small" variant="filled"  type="text"   class="w-full mb-5 " v-model="joinUrl" />
-            <Button   size="small" :icon="isCopy ? 'pi pi-copy' : 'pi pi-link'" :label="t('copy')"
-                      @click="copy" :severity="isCopy ? 'Success' : 'secondary'"   class="m-0"></Button>
+            <UInput size="sm" variant="subtle" type="text" class="w-full mb-5" v-model="joinUrl" />
+            <UButton
+                size="sm"
+                :icon="isCopy ? copyIcon : linkIcon"
+                :label="t('copy')"
+                :color="isCopy ? 'success' : 'neutral'"
+                variant="subtle"
+                class="m-0"
+                @click="copy"
+            />
           </div>
         </div>
 
@@ -74,8 +87,17 @@ import { UserInfo } from 'src/dash/UserInfo.ts';
 import {useBasicToast} from "src/ui/myToast/basicToastStore.ts";
 import type { CreateMeetRequest, CreateMeetResponse } from 'src/model/aqiModel_pb';
 import appData from 'src/plugins/appData.ts';
+import DashPasswordInput from "src/dash/com/dashPasswordInput.vue";
+import {piIcon} from "src/ui/icons";
 
 const t = useLocalStore().get;
+
+const plusIcon = piIcon('plus');
+const minusIcon = piIcon('minus');
+const lockIcon = piIcon('lock');
+const lockOpenIcon = piIcon('lock-open');
+const copyIcon = piIcon('copy');
+const linkIcon = piIcon('link');
 
 const model = ref({
   UserCount: 12,
@@ -96,13 +118,6 @@ function copy() {
     isCopy.value = false;
   },1000)
   return;
-  // const clipboardData =
-  //   event.clipboardData ||
-  //   window.clipboardData ||
-  //   event.originalEvent?.clipboardData ||
-  //   navigator.clipboard;
-  //
-  // clipboardData.writeText(joinUrl.value);
 }
 
 const onSubmit = () => {
@@ -163,4 +178,3 @@ button {
    height: 38px!important;
 }
 </style>
-

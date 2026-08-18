@@ -4,15 +4,20 @@ import ConfigBtn from "src/components/configBtn.vue";
 import SelectLang from "src/ui/selectLang.vue";
 import {useDashStore} from "src/dash/stores/dashStore.ts";
 import UserDropDown from "src/dash/com/userDropDown.vue";
+import {piIcon} from "src/ui/icons";
+
 const dashStore=useDashStore()
+const barsIcon = piIcon('bars');
 </script>
 
 <template>
 <div class="topbar">
   <div class="topbar-container">
 
-    <Button class="toggleSideBar" text  severity="secondary" rounded icon="pi pi-bars" @click="dashStore.toggleSideBar=!dashStore.toggleSideBar" />
-    <Button class="DrawerBtn" text  severity="secondary" rounded icon="pi pi-bars" @click="dashStore.Drawer=!dashStore.Drawer" />
+    <UButton class="toggleSideBar rounded-full" variant="ghost" color="neutral" :icon="barsIcon"
+             :aria-label="'menu'" @click="dashStore.toggleSideBar=!dashStore.toggleSideBar" />
+    <UButton class="DrawerBtn rounded-full" variant="ghost" color="neutral" :icon="barsIcon"
+             :aria-label="'menu'" @click="dashStore.Drawer=!dashStore.Drawer" />
 
     <div>
       <config-btn />

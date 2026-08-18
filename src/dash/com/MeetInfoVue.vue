@@ -116,8 +116,8 @@ onMounted(() => {
     </table>
   </div>
   <div class="q-pa-md row items-start justify-center q-gutter-md">
-    <Button as="a"  :href="openUrl"  type="button" size="small" severity="secondary"    label="open meet" class="mx-4"   ></Button>
-    <Button as="a" target="_blank"  :href="openUrl"  type="button" size="small" severity="secondary"    label="open meet new tab" class=" "   ></Button>
+    <UButton as="a" :href="openUrl" type="button" size="sm" color="neutral" variant="subtle" label="open meet" class="mx-4" />
+    <UButton as="a" target="_blank" :href="openUrl" type="button" size="sm" color="neutral" variant="subtle" label="open meet new tab" />
 
   </div>
 </template>

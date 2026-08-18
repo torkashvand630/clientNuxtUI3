@@ -9,14 +9,9 @@
         <label for="password1" class="block text-surface-700 dark:text-surface-300 font-medium text-xs mb-1">{{
             t('mewPassword')
           }}</label>
-        <IconField class="mb-1">
-          <InputIcon class="pi pi-unlock"/>
-          <Password size="small" id="password1" v-model="password" :toggleMask="true" class="mb-4" fluid
-                    :feedback="false"></Password>
-        </IconField>
+        <dash-password-input id="password1" v-model="password" />
         <div class="mt-10">
-          <Button type="submit" size="small"   :label="t('submit')" class="w-full"
-                  :loading="submitting"></Button>
+          <UButton type="submit" size="sm" :label="t('submit')" block :loading="submitting" />
         </div>
       </form>
     </div>
@@ -31,6 +26,7 @@ import type { ChangePasswordRequest, ChangePasswordResponse } from 'src/model/aq
 import { api } from 'src/boot/axios';
 import { UserInfo } from 'src/dash/UserInfo.ts';
 import {useBasicToast} from "src/ui/myToast/basicToastStore.ts";
+import DashPasswordInput from "src/dash/com/dashPasswordInput.vue";
 
 const t = useLocalStore().get;
 const password = ref('');

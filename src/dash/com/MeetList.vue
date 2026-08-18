@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import {ref, onMounted, watch} from 'vue';
+import {ref, onMounted, computed} from 'vue';
 //import { ProductService } from '@/service/ProductService';
 import { useRouter } from 'vue-router';
 import { useDashUserStore} from "src/dash/stores/dashUser.ts";
 import { api } from 'src/boot/axios';
-import appData from 'src/plugins/appData';
 import { useLocalStore } from 'src/stores/localStore';
-import type { ConnectionListRequest, MeetListRequest, MeetListResponse } from 'src/model/aqiModel_pb.ts';
+import type { MeetListRequest, MeetListResponse } from 'src/model/aqiModel_pb.ts';
 import appTimer from 'src/components/appTimer/appTimer.ts';
 import type {MeetInfo} from "src/model/model_pb.ts";
 import {useMeetStore} from "src/dash/stores/meetStore.ts";
 import {useBasicToast} from "src/ui/myToast/basicToastStore.ts";
-
-
+import DashDataTable from "src/dash/com/dashDataTable.vue";
+import {createPagination, type DashColumn} from "src/dash/dashTable.ts";
+import {piIcon} from "src/ui/icons";
 
 const props = defineProps({
   OwnerID: String,
@@ -26,23 +26,29 @@ const userStore = useDashUserStore();
 const t=local.get;
 const loading = ref(false);
 const rows = ref([]);
-const pagination = ref({
-  sortBy: '',
-  sortDir: -1,
-  page: 0,
-  rowsPerPage: 10,
-  rowsNumber: 1,
-});
+const pagination = ref(createPagination(''));
+
+const editIcon = piIcon('pen-to-square');
+
+const cols = computed<DashColumn[]>(() => [
+  { id: 'select', header: t('select'), cellClass: 'w-24 p-0 text-center', headerClass: 'w-24 text-center' },
+  { field: 'ID', header: 'ID', sortable: true },
+  { field: 'Title', header: t('title'), sortable: true },
+  { field: 'UserCount', header: t('userCount'), sortable: true },
+  { field: 'InsertDate', header: t('InsertDate'), sortable: true },
+]);
+
 onMounted(() => {
 
   fetch( )
 
 });
-const PaginatorRef=ref();
+
 const list = ref();
 const totalRecords=ref(200)
 
 function fetch( ) {
+  loading.value = true;
 
   let reqData = {
     Page: pagination.value.page+1,
@@ -83,9 +89,6 @@ function fetch( ) {
         pagination.value.rowsNumber = res.Count;
         // @ts-ignore
         rows.value = data;
-        setTimeout(()=>{
-
-        },1500)
         totalRecords.value = res.Count;
 
         // ...and turn of loading indicator
@@ -97,29 +100,6 @@ function fetch( ) {
       });
 }
 
-function sort(data: any) {
-  console.log(data);
-  PaginatorRef.value.d_first=0;
-  //pagination.value.first = 0;
-  pagination.value.page = 0;
-  pagination.value.sortBy = data.sortField;
-  pagination.value.sortDir =data.sortOrder // "ASC";
-  //if(data.sortOrder < 0) pagination.value.sortDir = "DESC";
-
-  fetch()
-  //fetch(1, pagination.value.rowsPerPage ,data.sortField,data.sortOrder)
-}
-// watch(PaginatorRef, (newValue, oldValue) => {
-//   console.error(newValue);
-//   console.log(newValue);
-//   console.log(oldValue);
-// });
-function pageClick(data: any) {
-  console.log(data);
-  pagination.value.page = data.page;
-  pagination.value.rowsPerPage = data.rows;
-  fetch()
-}
 function copyJoinUrl(obj : any) {
   console.log(obj)
   let url =window.location.origin + '/room/' + obj.MeetInfoID + '/' + obj.PID
@@ -138,43 +118,33 @@ function selectRow(data: any) {
   console.log(meetStore.current);
   router.push('/dash/meet/'+m.ID);
 }
-const dt = ref();
-const exportCSV = () => {
-  dt.value.exportCSV();
-};
 </script>
 
 <template>
+  <dash-data-table
+      :rows="rows"
+      :cols="cols"
+      :loading="loading"
+      :pagination="pagination"
+      :title="t(props.title?.trim())"
+      export-file-name="meetList"
+      @fetch="fetch"
+  >
+    <template #select-cell="{ row }">
+      <UButton
+          size="sm"
+          color="neutral"
+          variant="subtle"
+          :icon="editIcon"
+          class="m-0 rounded-full"
+          @click="selectRow(row.original)"
+      />
+    </template>
 
-  <div style="padding: 10px">
-    <DataTable  ref="dt"  :value="rows" @sort="sort" :sortField="pagination.sortBy" :sortOrder="pagination.sortDir"  resizableColumns    tableStyle="min-width: 50rem" >
-      <template #header>
-        <div class="tablePageHeder pb-4">
-          <div class="p-4 font-light  text-lg">{{ t(props.title?.trim()) }} </div>
-          <Button size="small" icon="pi pi-external-link" label="Export" @click="exportCSV($event)" />
-        </div>
-      </template>
-      <Column :header="t('select')" class="w-24 p-0 !text-center">
-        <template #body="{ data }">
-          <Button size="small" icon="pi pi-pen-to-square" @click="selectRow(data)" severity="secondary" rounded class="m-0"></Button>
-        </template>
-      </Column>
-
-      <Column field="ID" header="ID" sortable=true >
-      </Column>
-      <Column field="Title" :header="t('title')"   sortable="true" ></Column>
-      <Column field="UserCount" :header="t('userCount')"  sortable="true" ></Column>
-      <Column field="InsertDate" :header="t('InsertDate')" sortable="true"  >
-        <template #body="{ data }">
-          <span>{{appTimer.convertLocalTime(data.InsertDate , local.current.name )}}</span>
-
-        </template>
-      </Column>
-    </DataTable>
-    <div class="card">
-      <Paginator ref="PaginatorRef" @page="pageClick" :rows="pagination.rowsPerPage" :totalRecords=pagination.rowsNumber :rowsPerPageOptions="[3, 7, 10, 15, 20, 30]"></Paginator>
-    </div>
-  </div>
+    <template #InsertDate-cell="{ row }">
+      <span>{{ appTimer.convertLocalTime(row.original.InsertDate, local.current.name) }}</span>
+    </template>
+  </dash-data-table>
 </template>
 
 <style scoped>

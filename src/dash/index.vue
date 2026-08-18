@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import {useLocalStore} from "src/stores/localStore.ts";
+import {piIcon} from "src/ui/icons";
 
 const t=useLocalStore().get;
+const plusIcon = piIcon('plus');
 </script>
 
 <template>
-  <Button as="a" href="/dash/CreateMeet" severity="secondary"  class="m-7" icon="pi pi-plus"    :label="t('createNewMeet')" raised
-           ></Button>
+  <UButton as="a" href="/dash/CreateMeet" color="neutral" variant="subtle" class="m-7" :icon="plusIcon"
+           :label="t('createNewMeet')" />
 </template>
 
 <style scoped>
